@@ -14,8 +14,8 @@ import java.util.List;
 
 public final class MainViewModel extends ViewModel {
 
-    private static final double DEFAULT_LATITUDE = 49.2827;
-    private static final double DEFAULT_LONGITUDE = -123.1207;
+    static final double DEFAULT_LATITUDE = 49.2827;
+    static final double DEFAULT_LONGITUDE = -123.1207;
 
     private final RecommendationRepository repository;
     private final MutableLiveData<DiscoveryUiState> state =

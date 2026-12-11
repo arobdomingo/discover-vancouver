@@ -37,7 +37,9 @@ public class RecommendationMapNavigationTest {
         Context context = ApplicationProvider.getApplicationContext();
         Intent intent = RecommendationMapActivity.createIntent(
             context,
-            List.of(recommendation())
+            List.of(recommendation()),
+            MainViewModel.DEFAULT_LATITUDE,
+            MainViewModel.DEFAULT_LONGITUDE
         );
 
         CountDownLatch styleLoaded = new CountDownLatch(1);

@@ -16,7 +16,6 @@ import com.discovervancouver.mobile.data.PreferencesStore;
 import com.discovervancouver.mobile.model.Recommendation;
 import com.google.android.material.button.MaterialButton;
 
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public final class PlaceDetailActivity extends AppCompatActivity {
@@ -77,16 +76,20 @@ public final class PlaceDetailActivity extends AppCompatActivity {
             ).show();
         });
         name.setText(recommendation.getName());
-        meta.setText(String.format(
-            Locale.CANADA,
-            "%s • %d min walk • %s",
-            recommendation.getCategory(),
-            recommendation.getWalkingMinutes(),
-            recommendation.isHoursKnown()
-                ? (recommendation.isOpenNow() ? "Open now" : "Closed now")
-                : "Hours unavailable"
+        String hours = getString(recommendation.isHoursKnown()
+            ? recommendation.isOpenNow()
+                ? R.string.hours_open_now
+                : R.string.hours_closed_now
+            : R.string.hours_unavailable
+        );
+        meta.setText(getString(
+            R.string.detail_meta,
+            RecommendationCardFormatter.metadata(recommendation),
+            hours
         ));
-        description.setText(recommendation.getDescription());
+        description.setText(
+            RecommendationCardFormatter.friendlyDescription(recommendation)
+        );
         address.setText(recommendation.getAddress());
         reasons.setText(recommendation.getReasons().stream()
             .map(reason -> "• " + reason)
@@ -140,7 +143,7 @@ public final class PlaceDetailActivity extends AppCompatActivity {
         boolean favourite
     ) {
         button.setText(
-            favourite ? R.string.remove_favourite : R.string.save_favourite
+            favourite ? R.string.saved_favourite : R.string.save_favourite
         );
     }
 

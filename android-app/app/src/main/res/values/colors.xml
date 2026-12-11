@@ -9,4 +9,7 @@
     <color name="white">#FFFFFF</color>
     <color name="success">#237A57</color>
     <color name="closed">#A33A3A</color>
+    <color name="featured_rank">#A94B12</color>
+    <color name="featured_border">#D58A54</color>
+    <color name="standard_rank">#526460</color>
 </resources>

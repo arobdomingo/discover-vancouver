@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -19,29 +18,19 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 import org.maplibre.android.MapLibre;
-import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
-import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.maps.Style;
 import org.maplibre.android.style.layers.CircleLayer;
-import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
 import org.maplibre.geojson.FeatureCollection;
-import org.maplibre.geojson.Point;
 
 import static org.maplibre.android.style.layers.PropertyFactory.circleColor;
 import static org.maplibre.android.style.layers.PropertyFactory.circleRadius;
 import static org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor;
 import static org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth;
-import static org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap;
-import static org.maplibre.android.style.layers.PropertyFactory.textColor;
-import static org.maplibre.android.style.layers.PropertyFactory.textField;
-import static org.maplibre.android.style.layers.PropertyFactory.textIgnorePlacement;
-import static org.maplibre.android.style.layers.PropertyFactory.textSize;
-import static org.maplibre.android.style.expressions.Expression.get;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -51,17 +40,15 @@ import java.util.Map;
 
 public final class RecommendationMapActivity extends AppCompatActivity {
 
+    public static final String EXTRA_SELECTED_PLACE_ID =
+        "com.discovervancouver.mobile.SELECTED_PLACE_ID";
+
     private static final String EXTRA_RECOMMENDATIONS =
         "com.discovervancouver.mobile.RECOMMENDATION_MAP_RESULTS";
-    private static final String RESULTS_SOURCE = "recommendation-results";
+    private static final String EXTRA_LATITUDE = "discovery.latitude";
+    private static final String EXTRA_LONGITUDE = "discovery.longitude";
     private static final String SELECTED_SOURCE = "selected-recommendation";
     private static final String SELECTED_LAYER = "selected-marker-halo";
-    private static final String RESULTS_LAYER = "recommendation-markers";
-    private static final String RANK_LAYER = "recommendation-ranks";
-    private static final String PLACE_ID_PROPERTY = "placeId";
-    private static final String COLOR_PROPERTY = "markerColor";
-    private static final String RANK_PROPERTY = "rank";
-    private static final double SINGLE_RESULT_ZOOM = 15.0;
     private static final int CAMERA_PADDING_PIXELS = 140;
 
     private final Map<String, Integer> recommendationRanks = new HashMap<>();
@@ -77,9 +64,13 @@ public final class RecommendationMapActivity extends AppCompatActivity {
 
     public static Intent createIntent(
         Context context,
-        List<Recommendation> recommendations
+        List<Recommendation> recommendations,
+        double latitude,
+        double longitude
     ) {
         Intent intent = new Intent(context, RecommendationMapActivity.class);
+        intent.putExtra(EXTRA_LATITUDE, latitude);
+        intent.putExtra(EXTRA_LONGITUDE, longitude);
         intent.putExtra(
             EXTRA_RECOMMENDATIONS,
             new ArrayList<>(recommendations)
@@ -97,13 +88,10 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(view -> finish());
         bindPreviewViews();
 
-        List<Recommendation> recommendations =
-            RecommendationMapModel.mappable(readRecommendations());
-        if (recommendations.isEmpty()) {
-            Toast.makeText(this, R.string.map_no_results, Toast.LENGTH_LONG)
-                .show();
-            finish();
-            return;
+        List<Recommendation> recommendations = readRecommendations();
+        if (RecommendationMapModel.mappable(recommendations).isEmpty()) {
+            TextView hint = findViewById(R.id.mapHintText);
+            hint.setText(R.string.discovery_map_hint);
         }
 
         mapView = findViewById(R.id.recommendationMap);
@@ -133,38 +121,13 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         Style style,
         List<Recommendation> recommendations
     ) {
-        LatLngBounds.Builder bounds = new LatLngBounds.Builder();
-        List<Feature> features = new ArrayList<>();
-        for (int index = 0; index < recommendations.size(); index++) {
-            Recommendation recommendation = recommendations.get(index);
-            LatLng position = new LatLng(
-                recommendation.getLatitude(),
-                recommendation.getLongitude()
+        List<Feature> features = RecommendationMapLayers.features(recommendations);
+        for (Feature feature : features) {
+            recommendationRanks.put(
+                feature.getStringProperty(RecommendationMapLayers.PLACE_ID_PROPERTY),
+                Integer.parseInt(feature.getStringProperty(RecommendationMapLayers.RANK_PROPERTY))
             );
-            bounds.include(position);
-            Feature feature = Feature.fromGeometry(Point.fromLngLat(
-                recommendation.getLongitude(),
-                recommendation.getLatitude()
-            ));
-            feature.addStringProperty(
-                PLACE_ID_PROPERTY,
-                recommendation.getPlaceId()
-            );
-            feature.addStringProperty(
-                COLOR_PROPERTY,
-                RecommendationMapModel.markerColor(
-                    recommendation.getCategory()
-                )
-            );
-            feature.addStringProperty(RANK_PROPERTY, Integer.toString(index + 1));
-            recommendationRanks.put(recommendation.getPlaceId(), index + 1);
-            features.add(feature);
         }
-
-        style.addSource(new GeoJsonSource(
-            RESULTS_SOURCE,
-            FeatureCollection.fromFeatures(features)
-        ));
         selectedSource = new GeoJsonSource(
             SELECTED_SOURCE,
             FeatureCollection.fromFeatures(new Feature[0])
@@ -177,33 +140,19 @@ public final class RecommendationMapActivity extends AppCompatActivity {
                 circleStrokeColor(Color.WHITE),
                 circleStrokeWidth(3.0f)
             ));
-        style.addLayer(new CircleLayer(RESULTS_LAYER, RESULTS_SOURCE)
-            .withProperties(
-                circleColor(get(COLOR_PROPERTY)),
-                circleRadius(11.0f),
-                circleStrokeColor(Color.WHITE),
-                circleStrokeWidth(2.5f)
-            ));
-        style.addLayer(new SymbolLayer(RANK_LAYER, RESULTS_SOURCE)
-            .withProperties(
-                textField(get(RANK_PROPERTY)),
-                textColor(Color.WHITE),
-                textSize(12.0f),
-                textAllowOverlap(true),
-                textIgnorePlacement(true)
-            ));
+        RecommendationMapLayers.addResults(style, features);
 
         map.addOnMapClickListener(point -> {
             List<Feature> selectedFeatures = map.queryRenderedFeatures(
                 map.getProjection().toScreenLocation(point),
-                RESULTS_LAYER
+                RecommendationMapLayers.RESULTS_LAYER
             );
             if (selectedFeatures.isEmpty()) {
                 clearSelection();
                 return false;
             }
             String placeId = selectedFeatures.get(0).getStringProperty(
-                PLACE_ID_PROPERTY
+                RecommendationMapLayers.PLACE_ID_PROPERTY
             );
             Recommendation selected = findRecommendation(
                 recommendations,
@@ -216,7 +165,13 @@ public final class RecommendationMapActivity extends AppCompatActivity {
             return true;
         });
 
-        mapView.post(() -> moveCamera(map, recommendations, bounds));
+        LatLng center = new LatLng(
+            getIntent().getDoubleExtra(EXTRA_LATITUDE, MainViewModel.DEFAULT_LATITUDE),
+            getIntent().getDoubleExtra(EXTRA_LONGITUDE, MainViewModel.DEFAULT_LONGITUDE)
+        );
+        mapView.post(() -> RecommendationMapLayers.frame(
+            mapView, map, features, center, CAMERA_PADDING_PIXELS));
+
     }
 
     void selectRecommendation(
@@ -224,6 +179,13 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         Feature selectedFeature
     ) {
         selectedRecommendation = recommendation;
+        setResult(
+            RESULT_OK,
+            new Intent().putExtra(
+                EXTRA_SELECTED_PLACE_ID,
+                recommendation.getPlaceId()
+            )
+        );
         if (selectedSource != null) {
             selectedSource.setGeoJson(FeatureCollection.fromFeature(
                 selectedFeature
@@ -232,7 +194,7 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         previewName.setText(recommendation.getName());
         previewMeta.setText(previewMeta(recommendation));
         previewReason.setText(recommendation.getReasons().isEmpty()
-            ? recommendation.getDescription()
+            ? RecommendationCardFormatter.friendlyDescription(recommendation)
             : recommendation.getReasons().get(0));
         hintCard.setVisibility(View.GONE);
         previewCard.setVisibility(View.VISIBLE);
@@ -240,6 +202,7 @@ public final class RecommendationMapActivity extends AppCompatActivity {
 
     private void clearSelection() {
         selectedRecommendation = null;
+        setResult(RESULT_CANCELED);
         if (selectedSource != null) {
             selectedSource.setGeoJson(FeatureCollection.fromFeatures(
                 new Feature[0]
@@ -258,7 +221,9 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         return getString(
             R.string.map_preview_meta,
             recommendationRank(recommendation),
-            recommendation.getCategory(),
+            RecommendationCardFormatter.displayCategory(
+                recommendation.getCategory()
+            ),
             recommendation.getWalkingMinutes(),
             hours
         );
@@ -290,25 +255,6 @@ public final class RecommendationMapActivity extends AppCompatActivity {
             }
         }
         return null;
-    }
-
-    private void moveCamera(
-        MapLibreMap map,
-        List<Recommendation> recommendations,
-        LatLngBounds.Builder bounds
-    ) {
-        if (recommendations.size() == 1) {
-            Recommendation result = recommendations.get(0);
-            map.animateCamera(CameraUpdateFactory.newLatLngZoom(
-                new LatLng(result.getLatitude(), result.getLongitude()),
-                SINGLE_RESULT_ZOOM
-            ));
-            return;
-        }
-        map.animateCamera(CameraUpdateFactory.newLatLngBounds(
-            bounds.build(),
-            CAMERA_PADDING_PIXELS
-        ));
     }
 
     @SuppressWarnings({"deprecation", "unchecked"})

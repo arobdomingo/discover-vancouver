@@ -5,14 +5,16 @@ repository root.
 
 ## Implemented
 
-- A discovery form for category, budget, atmosphere, walking range, indoor
-  preference, and open-now filtering.
+- A discovery flow with emoji-labelled category and atmosphere dropdowns plus progressive
+  budget, walking range, indoor, and open-now filters.
 - A fresh coarse-location request with timeout, last-known, disabled-service,
   permission-denied, and downtown Vancouver fallback paths.
 - An HTTP client that calls `GET /api/recommendations` and parses its JSON.
-- Ranked recommendation cards with loading, empty, and error states.
-- A full-screen interactive MapLibre map with ranked, category-colored markers,
-  automatic result bounds, place previews, and navigation to place details.
+- Orange-accented cards with save and directions actions for the top five,
+  simpler cards for the remaining places, and dedicated loading, empty, and retry states.
+- A pinned MapLibre preview that opens a full-screen interactive map with ranked markers,
+  automatic result bounds, place previews, navigation to place details, and
+  selection continuity when returning to the result list.
 - A details screen showing the address, tags, and every recommendation reason.
 - Persisted filters and favourite place IDs.
 - Walking directions through the user's available maps or browser app.
