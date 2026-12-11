@@ -1,0 +1,161 @@
+{
+  "reviewer": "Codex (AI-assisted review)",
+  "captureTimestamp": "2026-12-03T06:25:53Z",
+  "purpose": "Calibration sample. Place evidence was reviewed without showing ranking scores or reasons. Venue conditions and access were not independently checked.",
+  "queries": {
+    "downtown/cafe/quiet": {
+      "places": {
+        "6af763057e1020e0db82d8bb": {
+          "name": "Afternoon Tea At The Fairmont Hotel",
+          "grade": 1,
+          "note": "Seated tea service is a plausible café alternative, with no quietness evidence."
+        },
+        "6af763047e1020e0db82d82c": {
+          "name": "Bacchus Lounge",
+          "grade": 1,
+          "note": "Tea-room and restaurant metadata support a seated option, with no quietness evidence."
+        },
+        "place1": {
+          "name": "Breka Bakery & Cafe",
+          "grade": 1,
+          "note": "Study-friendly seating supports the use case, but does not establish low noise."
+        },
+        "6af686a40b4b968c63ef80f9": {
+          "name": "Faubourg Paris",
+          "grade": 1,
+          "note": "Bakery and café tags support the category, with no quietness evidence."
+        },
+        "6af763047e1020e0db82d839": {
+          "name": "Nespresso Boutique",
+          "grade": null,
+          "note": "The retail and coffee-shop tags conflict on whether it offers a place to sit."
+        }
+      }
+    },
+    "downtown/cafe/open_only": {
+      "places": {
+        "place1": {
+          "name": "Breka Bakery & Cafe",
+          "grade": null,
+          "note": "Fits café, but the same API's open flag is not independent evidence of hours at capture time."
+        }
+      }
+    },
+    "gastown/study/quiet": {
+      "places": {
+        "6af771d8722eae093d4992b1": {
+          "name": "Carnegie",
+          "grade": 2,
+          "note": "City-sourced study listing is direct evidence of suitability for studying."
+        },
+        "6af686a10b4b968c63ef7d7c": {
+          "name": "Internet Archive Canada",
+          "grade": null,
+          "note": "The library label does not establish public workspace access."
+        },
+        "6af763027e1020e0db82d66d": {
+          "name": "SFU Belzberg Library",
+          "grade": 1,
+          "note": "A college library plausibly suits quiet study, with visitor access unspecified."
+        },
+        "place2": {
+          "name": "Vancouver Public Library Central",
+          "grade": 2,
+          "note": "The description explicitly identifies quiet indoor work areas."
+        },
+        "6af686a20b4b968c63ef7e45": {
+          "name": "Vancouver Women's Health Collective",
+          "grade": null,
+          "note": "The name and library label do not establish a publicly available study space."
+        }
+      }
+    },
+    "kitsilano/park/free": {
+      "places": {
+        "6af771d1722eae093d498fef": {
+          "name": "Margaret Pigott Park",
+          "grade": 2,
+          "note": "City park record supports a free public outdoor visit."
+        },
+        "6af771d1722eae093d498fb0": {
+          "name": "Point Grey Park Site at Stephens Street",
+          "grade": 2,
+          "note": "City park record supports a free public outdoor visit."
+        },
+        "6af771d1722eae093d498fb1": {
+          "name": "Point Grey Park Site at Trafalgar Street",
+          "grade": 2,
+          "note": "City park record supports a free public outdoor visit."
+        },
+        "6af771d1722eae093d498ff0": {
+          "name": "Tatlow Park",
+          "grade": 2,
+          "note": "City park record and amenities support a free park outing."
+        },
+        "6af771d1722eae093d498ff2": {
+          "name": "Volunteer Park",
+          "grade": 2,
+          "note": "City park record supports a free public outdoor visit."
+        }
+      }
+    },
+    "commercial_drive/food/default": {
+      "places": {
+        "6af763017e1020e0db82d49b": {
+          "name": "A&W Restaurant",
+          "grade": 2,
+          "note": "Burger restaurant is a direct fit for a nearby meal."
+        },
+        "6af763017e1020e0db82d499": {
+          "name": "Donair Dude",
+          "grade": 2,
+          "note": "Shawarma restaurant is a direct fit for a nearby meal."
+        },
+        "6af763017e1020e0db82d495": {
+          "name": "Green Leaf Bubble Tea",
+          "grade": 1,
+          "note": "Bubble tea is a plausible snack or drink, with a meal less well supported."
+        },
+        "6af6869f0b4b968c63ef7751": {
+          "name": "Megabite Pizza Commercial Drive",
+          "grade": 2,
+          "note": "Pizzeria is a direct fit for a nearby meal."
+        },
+        "6af771db722eae093d499349": {
+          "name": "VCH - Healthiest Babies Possible Food Support",
+          "grade": 0,
+          "note": "The description says this is a food-support program requiring sign-up, which does not fit a general search for somewhere to eat."
+        }
+      }
+    },
+    "west_end/shopping/default": {
+      "places": {
+        "6af686ac0b4b968c63ef882f": {
+          "name": "Barclay Grocery",
+          "grade": 1,
+          "note": "A grocery shop satisfies broad shopping intent, with everyday convenience the main offering."
+        },
+        "6af686ac0b4b968c63ef882d": {
+          "name": "Danial Market",
+          "grade": 1,
+          "note": "A market satisfies broad shopping intent, with everyday convenience the main offering."
+        },
+        "6af686ac0b4b968c63ef882e": {
+          "name": "House Of Jewels",
+          "grade": 2,
+          "note": "A specialist jewelry shop is a concrete browsing option for neighbourhood discovery."
+        },
+        "6af686ac0b4b968c63ef882b": {
+          "name": "Nicola Food Mart",
+          "grade": 1,
+          "note": "A food mart satisfies broad shopping intent, with everyday convenience the main offering."
+        },
+        "6af686ac0b4b968c63ef882c": {
+          "name": "Production Road",
+          "grade": null,
+          "note": "Design-studio and gift-store metadata disagree on whether this is a walk-in shop."
+        }
+      }
+    }
+  }
+}

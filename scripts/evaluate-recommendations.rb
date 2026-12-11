@@ -4,12 +4,21 @@ require "fileutils"
 require "net/http"
 require "time"
 require "uri"
+require_relative "recommendation-judgments"
 
 base_url = ENV.fetch("RECOMMENDATION_EVALUATION_BASE_URL", "http://127.0.0.1:8080")
 output_file = ENV.fetch(
   "RECOMMENDATION_EVALUATION_OUTPUT",
   "output/recommendation-evaluation.json"
 )
+details_file = ENV.fetch(
+  "RECOMMENDATION_EVALUATION_DETAILS",
+  output_file.sub(/(?:\.json)?\z/, "-queries.json")
+)
+judgments_file = ENV["RECOMMENDATION_EVALUATION_JUDGMENTS"]
+judgments = RecommendationJudgments.load(judgments_file) if judgments_file
+abort "Summary and query details require different paths" if
+  File.expand_path(output_file) == File.expand_path(details_file)
 locations = {
   "downtown" => [49.2827, -123.1207],
   "gastown" => [49.2833, -123.1065],
@@ -51,10 +60,12 @@ locations.each do |location, (lat, lng)|
       elapsed = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1_000
       results = response.code == "200" ? JSON.parse(response.body) : []
       rows << {
+        "queryId" => [location, input_category, variant].join("/"),
         "location" => location,
         "inputCategory" => input_category,
         "desiredCategory" => desired_category,
         "variant" => variant,
+        "parameters" => parameters,
         "status" => response.code.to_i,
         "latencyMs" => elapsed.round(1),
         "results" => results
@@ -79,7 +90,7 @@ summary = {
   "generatedAt" => Time.now.utc.iso8601,
   "queryCount" => rows.size,
   "httpFailures" => rows.count { |row| row["status"] != 200 },
-  "emptyQueries" => rows.count { |row| row["results"].empty? },
+  "emptyQueries" => rows.count { |row| row["status"] == 200 && row["results"].empty? },
   "latencyMs" => {
     "average" => (rows.sum { |row| row["latencyMs"] } / rows.size).round(1),
     "maximum" => rows.map { |row| row["latencyMs"] }.max
@@ -151,6 +162,13 @@ summary["nightlife"] = {
   }
 }
 
-FileUtils.mkdir_p(File.dirname(output_file)) unless File.dirname(output_file) == "."
-File.write(output_file, JSON.pretty_generate(summary) + "\n")
+summary["judgedRanking"] = RecommendationJudgments.summarize(rows, judgments) if judgments
+
+{
+  output_file => summary,
+  details_file => {"generatedAt" => summary["generatedAt"], "queries" => rows}
+}.each do |path, report|
+  FileUtils.mkdir_p(File.dirname(path))
+  File.write(path, JSON.pretty_generate(report) + "\n")
+end
 puts JSON.pretty_generate(summary)
