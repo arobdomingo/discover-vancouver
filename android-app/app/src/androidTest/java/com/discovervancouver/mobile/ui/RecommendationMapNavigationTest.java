@@ -44,6 +44,7 @@ public class RecommendationMapNavigationTest {
 
         CountDownLatch styleLoaded = new CountDownLatch(1);
         AtomicBoolean hasBasemapLayers = new AtomicBoolean(false);
+        AtomicBoolean hasPassportLayers = new AtomicBoolean(false);
 
         try (ActivityScenario<RecommendationMapActivity> scenario =
                  ActivityScenario.launch(intent)) {
@@ -54,11 +55,14 @@ public class RecommendationMapNavigationTest {
                 assertNotNull(mapView);
                 mapView.getMapAsync(map -> map.getStyle(style -> {
                     hasBasemapLayers.set(style.getLayers().size() > 20);
+                    hasPassportLayers.set(style.getSource(PassportMapLayers.SOURCE) != null
+                        && style.getLayer("passport-fill") != null);
                     styleLoaded.countDown();
                 }));
             });
             assertTrue(styleLoaded.await(30, TimeUnit.SECONDS));
             assertTrue(hasBasemapLayers.get());
+            assertTrue(hasPassportLayers.get());
             scenario.onActivity(activity -> {
                 Recommendation result = recommendation();
                 activity.selectRecommendation(

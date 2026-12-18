@@ -12,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.discovervancouver.mobile.BuildConfig;
 import com.discovervancouver.mobile.R;
+import com.discovervancouver.mobile.data.PassportBoundaries;
+import com.discovervancouver.mobile.data.PreferencesStore;
 import com.discovervancouver.mobile.model.Recommendation;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -37,6 +39,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class RecommendationMapActivity extends AppCompatActivity {
 
@@ -61,6 +64,10 @@ public final class RecommendationMapActivity extends AppCompatActivity {
     private MaterialButton previewDetailsButton;
     private GeoJsonSource selectedSource;
     private Recommendation selectedRecommendation;
+    private PassportBoundaries passport;
+    private PreferencesStore preferences;
+    private MaterialButton passportProgress;
+    private GeoJsonSource passportSource;
 
     public static Intent createIntent(
         Context context,
@@ -87,6 +94,9 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.mapToolbar);
         toolbar.setNavigationOnClickListener(view -> finish());
         bindPreviewViews();
+        passport = new PassportBoundaries(this);
+        preferences = new PreferencesStore(this);
+        passportProgress = findViewById(R.id.passportProgress);
 
         List<Recommendation> recommendations = readRecommendations();
         if (RecommendationMapModel.mappable(recommendations).isEmpty()) {
@@ -122,6 +132,10 @@ public final class RecommendationMapActivity extends AppCompatActivity {
         List<Recommendation> recommendations
     ) {
         List<Feature> features = RecommendationMapLayers.features(recommendations);
+        passportSource = PassportMapLayers.addTo(style, PassportMapLayers.features(
+            passport.neighbourhoods(), preferences.unlockedNeighbourhoods()));
+        passportProgress.setOnClickListener(view -> framePassport(map));
+        passportProgress.setEnabled(true);
         for (Feature feature : features) {
             recommendationRanks.put(
                 feature.getStringProperty(RecommendationMapLayers.PLACE_ID_PROPERTY),
@@ -169,9 +183,29 @@ public final class RecommendationMapActivity extends AppCompatActivity {
             getIntent().getDoubleExtra(EXTRA_LATITUDE, MainViewModel.DEFAULT_LATITUDE),
             getIntent().getDoubleExtra(EXTRA_LONGITUDE, MainViewModel.DEFAULT_LONGITUDE)
         );
-        mapView.post(() -> RecommendationMapLayers.frame(
-            mapView, map, features, center, CAMERA_PADDING_PIXELS));
+        mapView.post(() -> {
+            if (features.isEmpty()) {
+                framePassport(map);
+            } else {
+                RecommendationMapLayers.frame(mapView, map, features, center, CAMERA_PADDING_PIXELS);
+            }
+        });
+    }
 
+    private void framePassport(MapLibreMap map) {
+        PassportMapLayers.frame(mapView, map, passport.neighbourhoods());
+    }
+
+    private void refreshPassport() {
+        Set<String> unlocked = preferences.unlockedNeighbourhoods();
+        var areas = passport.neighbourhoods();
+        int explored = (int) areas.stream().filter(area -> unlocked.contains(area.id())).count();
+        passportProgress.setText(getString(R.string.passport_map_button, explored, areas.size()));
+        passportProgress.setContentDescription(getString(
+            R.string.passport_map_button_description, explored, areas.size()));
+        if (passportSource != null) {
+            passportSource.setGeoJson(PassportMapLayers.features(areas, unlocked).toJson());
+        }
     }
 
     void selectRecommendation(
@@ -291,6 +325,7 @@ public final class RecommendationMapActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (mapView != null) mapView.onResume();
+        refreshPassport();
     }
 
     @Override

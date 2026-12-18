@@ -18,6 +18,10 @@ repository root.
 - A details screen showing the address, tags, and every recommendation reason.
 - Persisted filters and favourite place IDs.
 - Walking directions through the user's available maps or browser app.
+- A downtown neighbourhood passport. Mark a place as visited in its details.
+  The first visit in each of the five areas unlocks it on the full-screen map.
+  Tap the passport progress button to see all five areas. Visits and progress
+  are stored on the device.
 - ViewModel-owned result state that survives activity recreation.
 - Anonymous viewed, favourite, unfavourite, and directions-opened events that
   fail silently if analytics are unavailable.
@@ -47,6 +51,12 @@ phone instead needs the Mac's LAN IP in the debug `API_BASE_URL` inside
 Map tiles use OpenFreeMap's OpenStreetMap-derived Liberty style during
 development. Set `DISCOVER_VANCOUVER_MAP_STYLE_URL` before a release build to
 use a different production tile provider or a self-hosted style.
+
+Passport boundaries use the approved preview geometry derived from City of
+Vancouver [local areas](https://opendata.vancouver.ca/explore/assets/local-area-boundary/),
+[business districts](https://opendata.vancouver.ca/explore/dataset/business-improvement-areas-bia/),
+and [zoning polygons](https://opendata.vancouver.ca/explore/assets/zoning-districts-and-labels/).
+Contains information licensed under the Open Government Licence – Vancouver.
 
 ## Code tour
 

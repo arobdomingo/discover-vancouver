@@ -85,4 +85,11 @@
     <string name="detail_meta">%1$s  ·  %2$s</string>
     <string name="expand_map">Expand map</string>
     <string name="discovery_map_hint">Search for places to see recommendations on the map.</string>
+    <string name="passport_mark_visited">Mark as visited</string>
+    <string name="passport_visited">%1$s · Visit recorded</string>
+    <string name="passport_unlocked">%1$s unlocked</string>
+    <string name="passport_outside">Outside the downtown passport area</string>
+    <string name="passport_map_button">Passport · %1$d of %2$d explored</string>
+    <string name="passport_map_button_description">Show all passport neighbourhoods. %1$d of %2$d explored.</string>
+    <string name="passport_boundary_attribution">Boundary data © City of Vancouver · Open Government Licence</string>
 </resources>

@@ -16,6 +16,8 @@ public final class PreferencesStore {
     private static final String OPEN_ONLY = "open_only";
     private static final String WALKING_RANGE = "walking_range";
     private static final String FAVOURITE_IDS = "favourite_ids";
+    private static final String PASSPORT_VISITS = "passport_visited_places";
+    private static final String PASSPORT_UNLOCKS = "passport_unlocked_neighbourhoods";
 
     private final SharedPreferences preferences;
 
@@ -72,6 +74,27 @@ public final class PreferencesStore {
     public boolean isFavourite(String placeId) {
         return preferences.getStringSet(FAVOURITE_IDS, Set.of())
             .contains(placeId);
+    }
+
+    public boolean hasPassportVisit(String placeId) {
+        return preferences.getStringSet(PASSPORT_VISITS, Set.of()).contains(placeId);
+    }
+
+    public Set<String> unlockedNeighbourhoods() {
+        return Set.copyOf(preferences.getStringSet(PASSPORT_UNLOCKS, Set.of()));
+    }
+
+    /** Records the visit and returns whether it unlocked a neighbourhood for the first time. */
+    public boolean markPassportVisit(String placeId, String neighbourhoodId) {
+        Set<String> visits = new HashSet<>(preferences.getStringSet(PASSPORT_VISITS, Set.of()));
+        Set<String> unlocked = new HashSet<>(unlockedNeighbourhoods());
+        visits.add(placeId);
+        boolean newlyUnlocked = unlocked.add(neighbourhoodId);
+        preferences.edit()
+            .putStringSet(PASSPORT_VISITS, visits)
+            .putStringSet(PASSPORT_UNLOCKS, unlocked)
+            .apply();
+        return newlyUnlocked;
     }
 
     public boolean toggleFavourite(String placeId) {

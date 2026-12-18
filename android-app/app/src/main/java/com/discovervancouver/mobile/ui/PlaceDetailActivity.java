@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -12,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.discovervancouver.mobile.R;
 import com.discovervancouver.mobile.BuildConfig;
 import com.discovervancouver.mobile.api.FeedbackReporter;
+import com.discovervancouver.mobile.data.PassportBoundaries;
 import com.discovervancouver.mobile.data.PreferencesStore;
 import com.discovervancouver.mobile.model.Recommendation;
 import com.google.android.material.button.MaterialButton;
@@ -52,6 +54,7 @@ public final class PlaceDetailActivity extends AppCompatActivity {
         backButton.setOnClickListener(view -> finish());
         mapsButton.setOnClickListener(view -> openDirections(recommendation));
         PreferencesStore preferencesStore = new PreferencesStore(this);
+        bindPassportVisit(recommendation, preferencesStore);
         updateFavouriteButton(
             favouriteButton,
             preferencesStore.isFavourite(recommendation.getPlaceId())
@@ -97,6 +100,33 @@ public final class PlaceDetailActivity extends AppCompatActivity {
         tags.setText(recommendation.getTags().stream()
             .map(tag -> "#" + tag)
             .collect(Collectors.joining("  ")));
+    }
+
+    private void bindPassportVisit(Recommendation place, PreferencesStore preferences) {
+        var neighbourhood = new PassportBoundaries(this).find(
+            place.getLongitude(), place.getLatitude()
+        );
+        MaterialButton visit = findViewById(R.id.passportVisitButton);
+        TextView status = findViewById(R.id.passportVisitStatus);
+        if (neighbourhood == null) {
+            visit.setVisibility(View.GONE);
+            status.setText(R.string.passport_outside);
+            return;
+        }
+
+        String name = neighbourhood.name();
+        if (preferences.hasPassportVisit(place.getPlaceId())) {
+            status.setText(getString(R.string.passport_visited, name));
+            visit.setVisibility(View.GONE);
+            return;
+        }
+        status.setText(name);
+        visit.setOnClickListener(view -> {
+            boolean unlocked = preferences.markPassportVisit(place.getPlaceId(), neighbourhood.id());
+            status.setText(getString(
+                unlocked ? R.string.passport_unlocked : R.string.passport_visited, name));
+            visit.setVisibility(View.GONE);
+        });
     }
 
     private void openDirections(Recommendation recommendation) {
